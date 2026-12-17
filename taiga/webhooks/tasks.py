@@ -50,8 +50,8 @@ def _get_type(obj):
     return content_type.split(".")[1]
 
 
-def _generate_signature(data, key):
-    mac = hmac.new(key.encode("utf-8"), msg=data, digestmod=hashlib.sha1)
+def _generate_signature(data, secret):
+    mac = hmac.new(secret.encode("utf-8"), msg=data, digestmod=hashlib.sha1)
     return mac.hexdigest()
 
 
