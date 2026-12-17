@@ -96,7 +96,9 @@ def _send_request(webhook_id, url, key, data):
     with requests.Session() as session:
         response = None
         try:
-            response = session.send(prepared_request, allow_redirects=settings.WEBHOOKS_ALLOW_REDIRECTS)
+            response = session.send(prepared_request,
+                                    allow_redirects=settings.WEBHOOKS_ALLOW_REDIRECTS,
+                                    timeout=settings.WEBHOOKS_TIMEOUT)
 
             if not settings.WEBHOOKS_ALLOW_REDIRECTS and response.status_code in [301, 302, 303, 307, 308]:
                 raise RequestException("Redirects are not allowed")
