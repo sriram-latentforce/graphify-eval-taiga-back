@@ -266,7 +266,7 @@ router.register(r"webhooklogs", WebhookLogViewSet, base_name="webhooklogs")
 # GitHub webhooks
 from taiga.hooks.github.api import GitHubViewSet
 
-router.register(r"github-hook", GitHubViewSet, base_name="github-hook")
+router.register(r"github-webhook", GitHubViewSet, base_name="github-webhook")
 
 
 # Gitlab webhooks
