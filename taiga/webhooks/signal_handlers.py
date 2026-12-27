@@ -13,7 +13,6 @@ from taiga.projects.history import services as history_service
 from taiga.projects.history.choices import HistoryType
 
 from . import tasks
-from .delivery import count_by_url
 
 
 def _get_project_webhooks(project):
@@ -62,7 +61,6 @@ def on_new_history_entry(sender, instance, created, **kwargs):
         args = [webhook["id"], webhook["url"], webhook["key"], by, date, obj] + extra_args
         webhooks_args.append(args)
 
-    count_by_url(webhooks_args)
     connection.on_commit(lambda: _execute_task(task, webhooks_args))
 
 
