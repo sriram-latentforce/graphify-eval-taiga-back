@@ -13,7 +13,17 @@ from taiga.projects.history import services as history_service
 from taiga.projects.history.choices import HistoryType
 
 from . import tasks
-from .selectors import get_project_webhooks
+
+
+def _get_project_webhooks(project):
+    webhooks = []
+    for webhook in project.webhooks.all():
+        webhooks.append({
+            "id": webhook.pk,
+            "url": webhook.url,
+            "key": webhook.key,
+        })
+    return webhooks
 
 
 def on_new_history_entry(sender, instance, created, **kwargs):
@@ -31,7 +41,7 @@ def on_new_history_entry(sender, instance, created, **kwargs):
         # Catch simultaneous DELETE request
         return None
 
-    webhooks = get_project_webhooks(obj.project)
+    webhooks = _get_project_webhooks(obj.project)
 
     if instance.type == HistoryType.create:
         task = tasks.create_webhook
