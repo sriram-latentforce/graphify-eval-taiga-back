@@ -10,9 +10,20 @@ from django.conf import settings
 from django.utils import timezone
 
 from taiga.projects.history import services as history_service
+from taiga.projects.history.choices import HistoryType
 
-from .dispatch import choose_webhook_task, execute_webhook_task
-from .selectors import get_project_webhooks
+from . import tasks
+
+
+def _get_project_webhooks(project):
+    webhooks = []
+    for webhook in project.webhooks.all():
+        webhooks.append({
+            "id": webhook.pk,
+            "url": webhook.url,
+            "key": webhook.key,
+        })
+    return webhooks
 
 
 def on_new_history_entry(sender, instance, created, **kwargs):
@@ -30,9 +41,17 @@ def on_new_history_entry(sender, instance, created, **kwargs):
         # Catch simultaneous DELETE request
         return None
 
-    webhooks = get_project_webhooks(obj.project)
+    webhooks = _get_project_webhooks(obj.project)
 
-    task, extra_args = choose_webhook_task(instance)
+    if instance.type == HistoryType.create:
+        task = tasks.create_webhook
+        extra_args = []
+    elif instance.type == HistoryType.change:
+        task = tasks.change_webhook
+        extra_args = [instance]
+    elif instance.type == HistoryType.delete:
+        task = tasks.delete_webhook
+        extra_args = []
 
     by = instance.owner
     date = timezone.now()
@@ -42,4 +61,13 @@ def on_new_history_entry(sender, instance, created, **kwargs):
         args = [webhook["id"], webhook["url"], webhook["key"], by, date, obj] + extra_args
         webhooks_args.append(args)
 
-    connection.on_commit(lambda: execute_webhook_task(task, webhooks_args))
+    connection.on_commit(lambda: _execute_task(task, webhooks_args))
+
+
+def _execute_task(task, webhooks_args):
+    for webhook_args in webhooks_args:
+
+        if settings.CELERY_ENABLED:
+            task.delay(*webhook_args)
+        else:
+            task(*webhook_args)
