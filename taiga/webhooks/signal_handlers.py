@@ -10,9 +10,8 @@ from django.conf import settings
 from django.utils import timezone
 
 from taiga.projects.history import services as history_service
-from taiga.projects.history.choices import HistoryType
 
-from . import tasks
+from .dispatch import choose_webhook_task, execute_webhook_task
 from .selectors import get_project_webhooks
 
 
@@ -33,15 +32,7 @@ def on_new_history_entry(sender, instance, created, **kwargs):
 
     webhooks = get_project_webhooks(obj.project)
 
-    if instance.type == HistoryType.create:
-        task = tasks.create_webhook
-        extra_args = []
-    elif instance.type == HistoryType.change:
-        task = tasks.change_webhook
-        extra_args = [instance]
-    elif instance.type == HistoryType.delete:
-        task = tasks.delete_webhook
-        extra_args = []
+    task, extra_args = choose_webhook_task(instance)
 
     by = instance.owner
     date = timezone.now()
@@ -51,13 +42,4 @@ def on_new_history_entry(sender, instance, created, **kwargs):
         args = [webhook["id"], webhook["url"], webhook["key"], by, date, obj] + extra_args
         webhooks_args.append(args)
 
-    connection.on_commit(lambda: _execute_task(task, webhooks_args))
-
-
-def _execute_task(task, webhooks_args):
-    for webhook_args in webhooks_args:
-
-        if settings.CELERY_ENABLED:
-            task.delay(*webhook_args)
-        else:
-            task(*webhook_args)
+    connection.on_commit(lambda: execute_webhook_task(task, webhooks_args))
