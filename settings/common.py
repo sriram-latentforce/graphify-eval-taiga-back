@@ -603,6 +603,7 @@ EXPORTS_TTL = 60 * 60 * 24  # 24 hours
 WEBHOOKS_ENABLED = False
 WEBHOOKS_ALLOW_PRIVATE_ADDRESS = False
 WEBHOOKS_ALLOW_REDIRECTS = False
+WEBHOOKS_TIMEOUT = 10  # seconds
 
 # If is True /front/sitemap.xml show a valid sitemap of taiga-front client
 FRONT_SITEMAP_ENABLED = False
